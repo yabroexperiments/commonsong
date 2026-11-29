@@ -19,13 +19,18 @@ name: repo-guards
 # needs are absent, so ONE file serves every repo.
 #
 # Steps, in order:
-#   1/4 secret-scan     credential-shaped strings in the pushed range. DETECTION:
+#   1/5 secret-scan     credential-shaped strings in the pushed range. DETECTION:
 #                       by the time this runs the commit is on GitHub and old
 #                       commits stay reachable by SHA — ROTATE, don't just delete.
-#   2/4 dep-vet         a new dependency name needs a docs/vetted-external-code.md
+#   2/5 dep-vet         a new dependency name needs a docs/vetted-external-code.md
 #                       row in the same push (ECVP, server side).
-#   3/4 agents-symlink  AGENTS.md must be a symlink to CLAUDE.md (Codex reads it).
-#   4/4 claude-md-guard size gate for the committed global CLAUDE.md mirror
+#   3/5 dep-vet matrix  the dep-vet guard's own must-BLOCK/must-PASS cases, so a
+#                       regression in the thing that decides "is this dependency
+#                       registered?" cannot pass silently (added 2026-11-29 after
+#                       a whole-file substring match vouched for an unregistered
+#                       package for months). Skipped where the matrix is absent.
+#   4/5 agents-symlink  AGENTS.md must be a symlink to CLAUDE.md (Codex reads it).
+#   5/5 claude-md-guard size gate for the committed global CLAUDE.md mirror
 #                       (yabro-hq only; skipped where the script is absent).
 #
 # TRIGGERS: every push to every branch — the secret scan is the ONLY layer that
@@ -92,7 +97,7 @@ jobs:
           echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           echo "Range for this run: ${BASE}..${HEAD_SHA}  (base=tree means: scan the full tree)"
 
-      - name: "1/4 secret-scan: guard present, then scan the pushed range"
+      - name: "1/5 secret-scan: guard present, then scan the pushed range"
         env:
           BASE: ${{ steps.base.outputs.base }}
           HEAD_SHA: ${{ steps.base.outputs.head }}
@@ -115,7 +120,7 @@ jobs:
           echo "Scanning range: $BASE..$HEAD_SHA"
           ./.githooks/secret-scan.sh "$BASE" "$HEAD_SHA"
 
-      - name: "2/4 dep-vet: a new dependency name must be registered (ECVP)"
+      - name: "2/5 dep-vet: a new dependency name must be registered (ECVP)"
         if: hashFiles('scripts/dep-vet-guard.mjs') != ''
         env:
           BASE: ${{ steps.base.outputs.base }}
@@ -125,7 +130,20 @@ jobs:
           [ "$BASE" = "tree" ] && BASE=0000000000000000000000000000000000000000
           node scripts/dep-vet-guard.mjs "$BASE" "$HEAD_SHA"
 
-      - name: "3/4 agents-symlink: AGENTS.md must be a symlink to CLAUDE.md"
+      - name: "3/5 dep-vet matrix: the guard's own must-BLOCK/must-PASS cases"
+        if: hashFiles('scripts/test-dep-vet-guard-offline.mjs') != ''
+        run: |
+          # The dep-vet guard above decides whether an unvetted dependency can
+          # enter the repo, so a silent regression in ITS matcher is the kind that
+          # reports green for months — which is exactly what happened: a whole-file
+          # substring test let prose in one row's Conditions column vouch for
+          # `openai`, which had no row at all (fixed 2026-11-29). This runs that
+          # guard's own 16-case matrix, which also re-runs every case against the
+          # OLD matcher and FAILS if the old one passes them all, because a matrix
+          # that is green on both implementations measures nothing.
+          node scripts/test-dep-vet-guard-offline.mjs
+
+      - name: "4/5 agents-symlink: AGENTS.md must be a symlink to CLAUDE.md"
         run: |
           if [ ! -e AGENTS.md ] && [ ! -L AGENTS.md ]; then
             echo "AGENTS.md not present at repo root — nothing to verify"
@@ -143,7 +161,7 @@ jobs:
           fi
           echo "AGENTS.md -> CLAUDE.md symlink verified"
 
-      - name: "4/4 claude-md-guard: committed global CLAUDE.md mirror within budget (HQ only)"
+      - name: "5/5 claude-md-guard: committed global CLAUDE.md mirror within budget (HQ only)"
         if: hashFiles('scripts/claude-md-guard.sh') != ''
         run: |
           set -uo pipefail
@@ -171,5 +189,6 @@ jobs:
           echo "::warning::A guard failed. Read the failing step above:"
           echo "  secret-scan   -> ROTATE the credential first; deleting the line is NOT enough."
           echo "  dep-vet       -> vet the dependency (/vet) and add its registry row in the same push."
+          echo "  dep-vet matrix-> the guard's own matcher regressed; read the FAIL lines it printed."
           echo "  agents-symlink-> rm AGENTS.md && ln -s CLAUDE.md AGENTS.md"
           echo "  claude-md     -> trim docs/agents/CLAUDE-global.md (FACTS §95)."
