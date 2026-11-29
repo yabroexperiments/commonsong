@@ -14,9 +14,27 @@ Bootstrap this session from the last one:
    nothing lost. **NEVER `reset --hard`, force-push, or "recover" a branch in response
    to apparent divergence in a fresh session.** Unshallow, re-measure, and if it still
    looks divergent STOP and ask AC — do not repair it.
-1. `git pull` origin on the current branch. If there are uncommitted local changes,
-   they may belong to a PARALLEL session: check mtimes (seconds old = someone is
-   typing) before touching them. stash → pull --rebase → unstash, and flag conflicts.
+1. **Sync the checkout — in a shared tree BEHIND is the dangerous number, not ahead.**
+   `git fetch --prune`, then measure:
+   `git rev-list --left-right --count origin/<branch>...HEAD` → `<behind> <ahead>`.
+   - **`ahead=0` and `behind>0` → `git pull --ff-only`, before reading a single source
+     file.** Not optional and not conditional on the brief looking stale: everything you
+     read in a behind tree is a stale snapshot, and `ahead=0` reads as "nothing to do".
+     Measured on famchat 2026-11-29: 56 behind with `ahead=0` — syncing materialised
+     ~130 files, two migrations and an entire `qa/` system that had been invisible all
+     session, plus a skill that then appeared mid-session out of nowhere. `--ff-only`
+     cannot lose work and cannot create a merge commit; if it REFUSES, the measurement
+     was wrong — re-measure, never escalate to `--rebase` or `reset --hard`.
+   - **`ahead>0` in a shared checkout → do not pull at all.** Those commits may be a
+     sibling session's, or may already be superseded. Decide by CONTENT, never by
+     `git cherry`/patch-id (which reports "unmerged" for work that landed reworded):
+     `git show origin/<branch>:"$f" | diff - "$f" | grep -c '^>'` per file, plus a marker
+     grep carrying a positive control that must hit and a sentinel that must return 0.
+     If the ref really must move, move it with
+     `git update-ref refs/heads/<branch> <new> <expected-old>` — it REFUSES if a sibling
+     session moved it meanwhile, where `reset --hard` overwrites silently.
+   - Uncommitted changes may belong to a PARALLEL session: check mtimes (seconds old =
+     someone is typing) before touching them, and never stage what you did not write.
 2. Find the newest `handoff-*.md` directly inside `./docs/handoffs/` (ignore
    subdirectories) and read it fully.
 3. Check `git log` for commits NEWER than that handoff — /sync commits, cloud-session
