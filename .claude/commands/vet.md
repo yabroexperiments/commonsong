@@ -62,7 +62,13 @@ Throwaway session/container, ZERO real secrets, dummy repo — never a
 real project repo for a first run. Exercise it realistically; watch for
 unexpected network calls, out-of-scope reads/writes, spawned
 processes (MCP servers: behind mcp-scan proxy). Any surprise = RED,
-discard the sandbox.
+discard the sandbox. If the artifact launches a browser (headless
+Chrome/Chromium), launch it via a wrapper adding
+`--use-mock-keychain --password-store=basic` (or the fake HOME makes
+macOS throw a "keychain not found" dialog at AC — Cancel, never Reset)
+and `--proxy-server=` pointed at the trap (Chrome ignores proxy env
+vars); take a bare-browser control on about:blank and subtract its
+Google hosts before attributing any egress to the artifact.
 
 ═══ PHASE 4: MERGE (only after my explicit approval) ═══
 Pin the exact reviewed SHA/version (never "latest"). Vendor the

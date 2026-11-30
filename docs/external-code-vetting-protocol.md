@@ -379,6 +379,23 @@ and offer the lift as an option.
   does nothing" false comfort.
 - **Sandbox control test** — before trusting `sandbox-exec` net-deny,
   prove the cage works on a known-good tool (`curl` must fail inside).
+- **Headless browser inside the quarantine (AC's rule, 2026-11-30, pocket-city).**
+  When the artifact launches Chrome/Chromium (render scripts, screenshot checks,
+  CDP), launch it through a wrapper on the artifact's browser-path hook (`CHROME=…`
+  or equivalent) that adds **`--use-mock-keychain --password-store=basic`** and
+  **`--proxy-server=http://127.0.0.1:<trap> --proxy-bypass-list="<-loopback>"`**.
+  Why, each: (1) under the quarantine's fake `HOME` Chrome cannot find the login
+  keychain for its "Chrome Safe Storage" item and macOS pops a **「找不到鑰匙圈來儲存
+  『Chrome』」 / "keychain not found" dialog at AC** — press **取消 / Cancel, never
+  「重置為預設值」/ "Reset to defaults"**, which resets the real login keychain; the
+  mock-keychain flag prevents the prompt. (2) Chrome ignores `HTTP(S)_PROXY` env on
+  macOS, so without `--proxy-server` the browser's egress is invisible to the trap.
+  (3) Chrome phones Google on its own (clients2.google.com, update.googleapis.com,
+  accounts.google.com, gstatic, translate, gvt1 component downloads): take a
+  **bare-browser control** (same wrapper, `about:blank`, no page) and subtract that
+  host set before attributing any hit to the artifact. Companion: do **not** run the
+  artifact's Python with `-I` when its scripts import sibling files — `-I` implies
+  `-P` and breaks the script-dir import, which reads as an artifact failure.
 
 **Running /vet from a CLOUD session (field notes 2026-07-29).**
 - **The cloud container is NOT secret-free.** It ships real `AWS_*`,
