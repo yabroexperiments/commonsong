@@ -20,6 +20,10 @@ order-sensitive commands) to where a future session will actually find it:
   and gogolinesticker, up to 5x the busiest source file). A uniquely-named dated file
   cannot conflict with another session's, so this is enforced by construction rather
   than by everyone remembering to be careful.
+- **If this session changed THE PLAN** (a ruling, a phase/item status, a gate, a date, a goal, a parked item) →
+  edit the matching section of `./docs/PLAN.md` AND add a row at the top of its change log (date · one line ·
+  who · the dated decision file as evidence). The decision file is the reasoning; PLAN.md is the state. A plan
+  change that lands only in a dated file is invisible to AC — that is the 2026-12-02 failure this prevents.
 - Applies to ALL projects → still note it in the same dated file, under a
   `## GLOBAL CANDIDATE` heading. Do NOT edit ~/.claude/CLAUDE.md: it is 241 KB against a
   262 KB hard cap where Codex silently truncates the tail, so an unreviewed append is a

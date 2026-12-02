@@ -37,6 +37,9 @@ Bootstrap this session from the last one:
      someone is typing) before touching them, and never stage what you did not write.
 2. Find the newest `handoff-*.md` directly inside `./docs/handoffs/` (ignore
    subdirectories) and read it fully.
+2b. If `./docs/PLAN.md` exists, read its change log (first table) and "At a glance" block. Name the newest
+    change-log row in the 5-line brief. If the newest handoff describes a plan change that has no row there,
+    say so — it is a wrap that forgot TASK 1's plan bullet.
 3. Check `git log` for commits NEWER than that handoff — /sync commits, cloud-session
    commits, mission/standup auto-commits. Read their messages INCLUDING bodies (/sync
    stores in-flight state there). Where they contradict the handoff, the commits win —
