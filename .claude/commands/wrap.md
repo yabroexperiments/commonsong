@@ -133,6 +133,10 @@ dir won't exist — skip silently.
    `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>` (a plain
    `git push origin --delete` is refused by the permission classifier), then the
    local one. Print the SHA first so the deletion is one command from reversible.
+   **Cloud sessions cannot delete refs by either route** (git → disconnect; API → 403
+   "not permitted through this proxy", 2026-12-07). In cloud: try neither — print the
+   branch name, its SHA and `https://github.com/<owner>/<repo>/branches` for AC, and say
+   the PR is merged (GitHub warns "will close the PR" even for merged ones).
    A merged branch left behind reads as outstanding work forever; 34 had piled up
    across the workspace by 2026-09-04. Full sweep:
    `yabro-hq/scripts/branch-hygiene.sh` (report-only unless given `--delete <scope>`).
