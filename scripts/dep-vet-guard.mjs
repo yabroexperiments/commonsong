@@ -66,6 +66,17 @@ export function registryIndex(md) {
   return { exact };
 }
 
+// First-party shared packages (commonpod, commonpayment, commongenerator,
+// commonspec, …) are governed by their own repos' vetting, so a git dep on our
+// org auto-passes. BOTH spellings npm accepts must match: the URL forms
+// (`git+https://github.com/yabroexperiments/x`, `git+ssh://git@github.com:…`)
+// and the shorthand (`github:yabroexperiments/x#sha`). The shorthand was missed
+// until 2026-12-19 and made gogolinesticker's CI demand a registry row for
+// commonspec. Anchored so `yabroexperiments-evil/` and `notgithub:` do not pass.
+export function isOwnOrgSpec(spec) {
+  return /(github\.com[:/]|^github:)yabroexperiments\//.test(String(spec || ""));
+}
+
 // Returns a human-readable reason when registered, else null.
 export function registeredAs(name, reg) {
   const n = String(name).toLowerCase();
@@ -167,13 +178,12 @@ function main() {
     process.exit(0);
   }
 
-  const OWN_ORG = /github\.com[:/]yabroexperiments\//;
   const registry = show(HEAD, "docs/vetted-external-code.md");
   const reg = registryIndex(registry);
 
   const violations = [];
   for (const a of added) {
-    if (OWN_ORG.test(a.spec)) {
+    if (isOwnOrgSpec(a.spec)) {
       console.log(`DEP-VET-GUARD: allow ${a.name} (own-org git dep) [${a.file}]`);
       continue;
     }
